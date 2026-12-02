@@ -107,8 +107,10 @@ body{margin:0;font-family:Arial,sans-serif;background:#eef3fa;color:#082b4d}
 
 
 def filtro(titulo, id, opciones, valor):
-    return html.Div(className="card", children=[html.Div(titulo, className="small"),
-                                                dcc.Dropdown(opciones, valor, id=id, clearable=False)])
+    return html.Div(className="card", style={"padding": 0, "overflow": "visible"}, children=[
+        html.Div(titulo, style={"background": NAVY, "color": "white", "padding": "9px 12px", "fontSize": "13px",
+                                "fontWeight": "bold", "borderRadius": "10px 10px 0 0"}),
+        html.Div(dcc.Dropdown(opciones, valor, id=id, clearable=False), style={"padding": "8px"})])
 
 
 def contenido_carga():
@@ -152,11 +154,13 @@ def layout():
     activo = bool(has_request_context() and current_user and current_user.is_authenticated)
     admin = es_admin()
     try:
-        ests = [r["cod_estacion"] for r in logica.consultar("SELECT cod_estacion FROM estacion ORDER BY 1")]
+        ests = [{"label": r["estacion"], "value": r["cod_estacion"]}
+                for r in logica.consultar("SELECT cod_estacion, estacion FROM estacion ORDER BY 1")]
+        rutas = [{"label": f"{r['cod_ruta']} · {r['nombre']}", "value": r["cod_ruta"]}
+                 for r in logica.consultar("SELECT cod_ruta, nombre FROM ruta ORDER BY 1")]
     except Exception:
-        ests = []
-    todas = {"label": "Todas", "value": "todas"}
-    meses = [{"label": "Nov 2025 – Oct 2026", "value": "todo"}] + \
+        ests, rutas = [], []
+    meses = [{"label": "Todo el periodo", "value": "todo"}] + \
             [{"label": f"{NOM[m]} {y}", "value": f"{y}-{m:02d}"} for y, m in MESES]
     oculto = {} if admin else {"display": "none"}
     return html.Div(className="wrap", children=[
@@ -176,10 +180,10 @@ def layout():
                 html.B(f"{current_user.nombre} · {'Administrador' if admin else 'Consulta'}" if activo else "")]),
             html.Div(id="vista-res", children=[
                 html.Div(className="filtros", style={"marginTop": "12px"}, children=[
-                    filtro("Periodo", "mes", meses, "2026-10"),
-                    filtro("Ruta", "ruta", [todas, "R1", "R2", "R3"], "todas"),
-                    filtro("Franja horaria", "franja", [todas] + FRANJAS, "todas"),
-                    filtro("Estación", "estacion", [todas] + ests, "todas")]),
+                    filtro("Seleccionar periodo", "mes", meses, "2026-10"),
+                    filtro("Seleccionar ruta", "ruta", [{"label": "Todas las rutas", "value": "todas"}] + rutas, "todas"),
+                    filtro("Seleccionar franja horaria", "franja", [{"label": "Todas las franjas", "value": "todas"}] + FRANJAS, "todas"),
+                    filtro("Seleccionar estación", "estacion", [{"label": "Todas las estaciones", "value": "todas"}] + ests, "todas")]),
                 html.Div(id="aviso", style={"color": "#a15c00", "fontSize": "13px", "marginTop": "8px"}),
                 html.Div(id="tarjetas", className="fila"),
                 html.Div(className="fila", children=[html.Div(dcc.Graph(id="g-mapa"), className="card"),
@@ -233,7 +237,9 @@ def actualizar(mes, ruta, franja, est):
     f1 = go.Figure([go.Bar(name="Programados", x=[r["cod_ruta"] for r in d["desp"]], y=[float(r["programados"]) for r in d["desp"]], marker_color=NAVY),
                     go.Bar(name="Realizados", x=[r["cod_ruta"] for r in d["desp"]], y=[float(r["realizados"]) for r in d["desp"]], marker_color=TEAL)])
     f1.update_layout(barmode="group")
-    f2 = go.Figure(go.Bar(x=[r["n"] for r in d["est"]], y=[r["cod_estacion"] for r in d["est"]], orientation="h", marker_color=TEAL))
+    nom = {r["cod_estacion"]: r["estacion"] for r in logica.consultar("SELECT cod_estacion, estacion FROM estacion")}
+    f2 = go.Figure(go.Bar(x=[r["n"] for r in d["est"]], y=[f"{r['cod_estacion']} · {nom.get(r['cod_estacion'], '')}" for r in d["est"]],
+                          orientation="h", marker_color=TEAL))
     f2.update_layout(yaxis=dict(autorange="reversed"))
     f3 = go.Figure(go.Bar(x=[r["franja"] for r in d["fr"]], y=[r["n"] for r in d["fr"]], marker_color=TEAL))
     f3.update_xaxes(categoryorder="array", categoryarray=FRANJAS)
@@ -281,7 +287,7 @@ def detalle(cm, cd, ce, cf, ci, mes, ruta, franja, est):
     elif quien == "g-desp":
         filas, t = logica.detalle_despachos(mes, p["x"], franja, None), f"Despachos de la ruta {p['x']}"
     elif quien == "g-est":
-        filas, t = logica.detalle_validaciones(a, b, ruta, franja, p["y"]), f"Validaciones de la estación {p['y']} (primeras 500)"
+        filas, t = logica.detalle_validaciones(a, b, ruta, franja, p["y"].split(" ·")[0]), f"Validaciones de la estación {p['y']} (primeras 500)"
     elif quien == "g-fr":
         filas, t = logica.detalle_validaciones(a, b, ruta, p["x"], est), f"Validaciones en franja {p['x']} (primeras 500)"
     else:
