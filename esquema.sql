@@ -25,10 +25,10 @@ SET default_table_access_method = heap;
 
 --
 -- TOC entry 225 (class 1259 OID 17113)
--- Name: carga_archivo; Type: TABLE; Schema: public; Owner: postgres
+-- Name: archivo_carga; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.carga_archivo (
+CREATE TABLE public.archivo_carga (
     id_carga integer NOT NULL,
     nombre_archivo character varying(150) NOT NULL,
     fecha_carga timestamp without time zone DEFAULT now() NOT NULL,
@@ -42,10 +42,10 @@ CREATE TABLE public.carga_archivo (
 
 --
 -- TOC entry 224 (class 1259 OID 17112)
--- Name: carga_archivo_id_carga_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: archivo_carga_id_carga_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
-CREATE SEQUENCE public.carga_archivo_id_carga_seq
+CREATE SEQUENCE public.archivo_carga_id_carga_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -58,10 +58,10 @@ CREATE SEQUENCE public.carga_archivo_id_carga_seq
 --
 -- TOC entry 5086 (class 0 OID 0)
 -- Dependencies: 224
--- Name: carga_archivo_id_carga_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: archivo_carga_id_carga_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
-ALTER SEQUENCE public.carga_archivo_id_carga_seq OWNED BY public.carga_archivo.id_carga;
+ALTER SEQUENCE public.archivo_carga_id_carga_seq OWNED BY public.archivo_carga.id_carga;
 
 
 --
@@ -136,10 +136,10 @@ CREATE TABLE public.franja (
 
 --
 -- TOC entry 231 (class 1259 OID 17192)
--- Name: rechazo_carga; Type: TABLE; Schema: public; Owner: postgres
+-- Name: fila_rechazada; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.rechazo_carga (
+CREATE TABLE public.fila_rechazada (
     id_rechazo integer NOT NULL,
     id_carga integer NOT NULL,
     num_fila integer,
@@ -151,10 +151,10 @@ CREATE TABLE public.rechazo_carga (
 
 --
 -- TOC entry 230 (class 1259 OID 17191)
--- Name: rechazo_carga_id_rechazo_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: fila_rechazada_id_rechazo_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
-CREATE SEQUENCE public.rechazo_carga_id_rechazo_seq
+CREATE SEQUENCE public.fila_rechazada_id_rechazo_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -167,10 +167,10 @@ CREATE SEQUENCE public.rechazo_carga_id_rechazo_seq
 --
 -- TOC entry 5088 (class 0 OID 0)
 -- Dependencies: 230
--- Name: rechazo_carga_id_rechazo_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+-- Name: fila_rechazada_id_rechazo_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
-ALTER SEQUENCE public.rechazo_carga_id_rechazo_seq OWNED BY public.rechazo_carga.id_rechazo;
+ALTER SEQUENCE public.fila_rechazada_id_rechazo_seq OWNED BY public.fila_rechazada.id_rechazo;
 
 
 --
@@ -274,10 +274,10 @@ ALTER SEQUENCE public.validacion_id_validacion_seq OWNED BY public.validacion.id
 
 --
 -- TOC entry 4889 (class 2604 OID 17116)
--- Name: carga_archivo id_carga; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: archivo_carga id_carga; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.carga_archivo ALTER COLUMN id_carga SET DEFAULT nextval('public.carga_archivo_id_carga_seq'::regclass);
+ALTER TABLE ONLY public.archivo_carga ALTER COLUMN id_carga SET DEFAULT nextval('public.archivo_carga_id_carga_seq'::regclass);
 
 
 --
@@ -290,10 +290,10 @@ ALTER TABLE ONLY public.despacho ALTER COLUMN id_despacho SET DEFAULT nextval('p
 
 --
 -- TOC entry 4896 (class 2604 OID 17195)
--- Name: rechazo_carga id_rechazo; Type: DEFAULT; Schema: public; Owner: postgres
+-- Name: fila_rechazada id_rechazo; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.rechazo_carga ALTER COLUMN id_rechazo SET DEFAULT nextval('public.rechazo_carga_id_rechazo_seq'::regclass);
+ALTER TABLE ONLY public.fila_rechazada ALTER COLUMN id_rechazo SET DEFAULT nextval('public.fila_rechazada_id_rechazo_seq'::regclass);
 
 
 --
@@ -314,11 +314,11 @@ ALTER TABLE ONLY public.validacion ALTER COLUMN id_validacion SET DEFAULT nextva
 
 --
 -- TOC entry 4915 (class 2606 OID 17128)
--- Name: carga_archivo carga_archivo_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: archivo_carga archivo_carga_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.carga_archivo
-    ADD CONSTRAINT carga_archivo_pkey PRIMARY KEY (id_carga);
+ALTER TABLE ONLY public.archivo_carga
+    ADD CONSTRAINT archivo_carga_pkey PRIMARY KEY (id_carga);
 
 
 --
@@ -350,11 +350,11 @@ ALTER TABLE ONLY public.franja
 
 --
 -- TOC entry 4925 (class 2606 OID 17202)
--- Name: rechazo_carga rechazo_carga_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: fila_rechazada fila_rechazada_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.rechazo_carga
-    ADD CONSTRAINT rechazo_carga_pkey PRIMARY KEY (id_rechazo);
+ALTER TABLE ONLY public.fila_rechazada
+    ADD CONSTRAINT fila_rechazada_pkey PRIMARY KEY (id_rechazo);
 
 
 --
@@ -427,11 +427,11 @@ CREATE INDEX idx_validacion_fecha ON public.validacion USING btree (fecha_hora);
 
 --
 -- TOC entry 4927 (class 2606 OID 17129)
--- Name: carga_archivo carga_archivo_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: archivo_carga archivo_carga_id_usuario_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.carga_archivo
-    ADD CONSTRAINT carga_archivo_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuario(id_usuario);
+ALTER TABLE ONLY public.archivo_carga
+    ADD CONSTRAINT archivo_carga_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuario(id_usuario);
 
 
 --
@@ -458,7 +458,7 @@ ALTER TABLE ONLY public.despacho
 --
 
 ALTER TABLE ONLY public.despacho
-    ADD CONSTRAINT despacho_id_carga_fkey FOREIGN KEY (id_carga) REFERENCES public.carga_archivo(id_carga);
+    ADD CONSTRAINT despacho_id_carga_fkey FOREIGN KEY (id_carga) REFERENCES public.archivo_carga(id_carga);
 
 
 --
@@ -472,11 +472,11 @@ ALTER TABLE ONLY public.estacion
 
 --
 -- TOC entry 4933 (class 2606 OID 17203)
--- Name: rechazo_carga rechazo_carga_id_carga_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: fila_rechazada fila_rechazada_id_carga_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.rechazo_carga
-    ADD CONSTRAINT rechazo_carga_id_carga_fkey FOREIGN KEY (id_carga) REFERENCES public.carga_archivo(id_carga);
+ALTER TABLE ONLY public.fila_rechazada
+    ADD CONSTRAINT fila_rechazada_id_carga_fkey FOREIGN KEY (id_carga) REFERENCES public.archivo_carga(id_carga);
 
 
 --
@@ -494,7 +494,7 @@ ALTER TABLE ONLY public.validacion
 --
 
 ALTER TABLE ONLY public.validacion
-    ADD CONSTRAINT validacion_id_carga_fkey FOREIGN KEY (id_carga) REFERENCES public.carga_archivo(id_carga);
+    ADD CONSTRAINT validacion_id_carga_fkey FOREIGN KEY (id_carga) REFERENCES public.archivo_carga(id_carga);
 
 
 -- Completed on 2026-11-26 19:10:52
@@ -507,8 +507,8 @@ ALTER TABLE ONLY public.validacion
 SET search_path TO public;
 -- Ajustes al diseño del Momento 1 (solo agrega, no borra nada)
 -- 1. Trazabilidad: de qué archivo salió cada ruta y cada estación
-ALTER TABLE ruta ADD COLUMN IF NOT EXISTS id_carga INTEGER REFERENCES carga_archivo(id_carga);
-ALTER TABLE estacion ADD COLUMN IF NOT EXISTS id_carga INTEGER REFERENCES carga_archivo(id_carga);
+ALTER TABLE ruta ADD COLUMN IF NOT EXISTS id_carga INTEGER REFERENCES archivo_carga(id_carga);
+ALTER TABLE estacion ADD COLUMN IF NOT EXISTS id_carga INTEGER REFERENCES archivo_carga(id_carga);
 
 -- 2. Evitar duplicados
 ALTER TABLE validacion ADD CONSTRAINT uq_validacion UNIQUE (fecha_hora, cod_estacion, id_tarjeta);

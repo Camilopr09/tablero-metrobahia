@@ -305,7 +305,7 @@ def tabla_historial():
     f = logica.consultar("""SELECT c.id_carga AS id, c.nombre_archivo AS archivo, to_char(c.fecha_carga,'DD/MM/YYYY HH24:MI') AS cargado,
                             c.filas_leidas AS leidas, c.filas_cargadas AS cargadas, c.filas_rechazadas AS rechazadas,
                             COALESCE(u.nombre,'—') AS usuario
-                            FROM carga_archivo c LEFT JOIN usuario u USING (id_usuario) ORDER BY c.id_carga DESC""")
+                            FROM archivo_carga c LEFT JOIN usuario u USING (id_usuario) ORDER BY c.id_carga DESC""")
     return [html.H3("Historial de cargas", style={"marginTop": 0}),
             html.P("Cada archivo aplicado con su fecha. Toque una fila para ver sus filas rechazadas y el motivo.", className="small"),
             html.Div(className="card", style={"overflowX": "auto"}, children=dash_table.DataTable(
@@ -332,7 +332,7 @@ def vista(*_):
 def rechazos(celda):
     if not es_admin() or not celda or celda.get("row_id") is None:
         raise PreventUpdate
-    f = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM rechazo_carga WHERE id_carga=%s ORDER BY id_rechazo LIMIT 200",
+    f = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM fila_rechazada WHERE id_carga=%s ORDER BY id_rechazo LIMIT 200",
                          (celda["row_id"],))
     if not f:
         return html.I("Este archivo no tiene filas rechazadas.")
@@ -367,8 +367,8 @@ def al_subir(contenido, nombre, tipo):
             r = carga.cargar(tipo, f.name, conn, nombre=nombre)
         finally:
             conn.close()
-        ejecutar("UPDATE carga_archivo SET id_usuario=%s WHERE id_carga=%s", (int(current_user.id), r["id_carga"]))
-        rech = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM rechazo_carga WHERE id_carga=%s ORDER BY id_rechazo LIMIT 50",
+        ejecutar("UPDATE archivo_carga SET id_usuario=%s WHERE id_carga=%s", (int(current_user.id), r["id_carga"]))
+        rech = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM fila_rechazada WHERE id_carga=%s ORDER BY id_rechazo LIMIT 50",
                                 (r["id_carga"],))
     except Exception as e:
         return html.Div(f"No se pudo cargar: {e}", style=ROJO)

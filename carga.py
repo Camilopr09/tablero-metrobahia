@@ -203,7 +203,7 @@ def cargar(tipo, ruta_archivo, conn, nombre=None):
         else:
             buenas.append(valores)
 
-    cur.execute("""INSERT INTO carga_archivo(nombre_archivo, filas_leidas, filas_cargadas, filas_rechazadas)
+    cur.execute("""INSERT INTO archivo_carga(nombre_archivo, filas_leidas, filas_cargadas, filas_rechazadas)
                    VALUES (%s,%s,%s,%s) RETURNING id_carga, fecha_carga""",
                 (nombre, len(filas), len(buenas), len(rechazos)))
     id_carga, fecha = cur.fetchone()
@@ -211,7 +211,7 @@ def cargar(tipo, ruta_archivo, conn, nombre=None):
         execute_values(cur, f"INSERT INTO {cfg['tabla']} ({cfg['campos']}, id_carga) VALUES %s",
                        [v + (id_carga,) for v in buenas], page_size=5000)
     if rechazos:
-        execute_values(cur, "INSERT INTO rechazo_carga(id_carga, num_fila, motivo, contenido) VALUES %s",
+        execute_values(cur, "INSERT INTO fila_rechazada(id_carga, num_fila, motivo, contenido) VALUES %s",
                        [(id_carga, n, m, c) for n, m, c in rechazos], page_size=5000)
     conn.commit()
     principales = {}

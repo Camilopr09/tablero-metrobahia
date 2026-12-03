@@ -164,5 +164,5 @@ def hallazgos(mes, ruta=None, franja=None, est=None):
 
 
 def ultima_carga():
-    r = consultar("SELECT to_char(max(fecha_carga),'DD/MM/YYYY HH24:MI') f FROM carga_archivo")
+    r = consultar("SELECT to_char(max(fecha_carga),'DD/MM/YYYY HH24:MI') f FROM archivo_carga")
     return r[0]["f"] if r else None
