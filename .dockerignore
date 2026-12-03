@@ -1,0 +1,13 @@
+.env
+__pycache__
+.pytest_cache
+*.zip
+*.xlsx
+*.csv
+*.docx
+*.pdf
+*.png
+*.jpg
+*.jpeg
+datos_cliente
+docs
