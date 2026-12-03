@@ -504,7 +504,7 @@ ALTER TABLE ONLY public.validacion
 --
 
 
-
+SET search_path TO public;
 -- Ajustes al diseño del Momento 1 (solo agrega, no borra nada)
 -- 1. Trazabilidad: de qué archivo salió cada ruta y cada estación
 ALTER TABLE ruta ADD COLUMN IF NOT EXISTS id_carga INTEGER REFERENCES carga_archivo(id_carga);
@@ -521,3 +521,4 @@ INSERT INTO franja (franja, hora_inicio, hora_fin) VALUES
   ('Pico tarde',  '17:00', '19:00'),
   ('Noche',       '19:00', '05:00')
 ON CONFLICT (franja) DO NOTHING;
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
