@@ -17,57 +17,53 @@ MetroBahía es un sistema de buses en fase piloto en Barranquilla y Soledad (dos
 | Hernán Arias | Líder de proyecto y analista de negocio |
 | John Franco | Ingeniero de datos |
 | Emanuel Polo | Desarrollador de la lógica |
-| Jeilyn Garcia | Desarrolladora de pantallas |
+| Jeilyn García | Desarrolladora de pantallas |
 | Camilo Peñaranda | Calidad y despliegue |
 
 ## Tecnología
 
-- **Python + Dash:** pantallas, gráficas, filtros e inicio de sesión
-- **PostgreSQL:** base de datos (el tablero lee solo de aquí, nunca de los Excel)
-- **Docker:** para que corra igual en el computador y en el servidor
-- **GitHub:** código del grupo y publicación
+Python + Dash (pantallas), PostgreSQL (el tablero lee solo de aquí, nunca de los Excel), Flask-Login y bcrypt (sesión y perfiles), Docker y GitHub.
 
-## Datos del cliente
+## Qué tiene el tablero
 
-| Archivo | Qué contiene |
+- **Resumen:** filtros por periodo, ruta, franja y estación; seis indicadores con semáforo; mapa de calor ruta × franja; gráficas con detalle al hacer clic.
+- **Carga de datos (administrador):** sube los archivos del cliente, revisa cada fila y muestra leídas, cargadas y rechazadas con su motivo.
+- **Historial de cargas (administrador):** archivos aplicados con su fecha y sus filas rechazadas.
+- **Administración (administrador):** crear usuarios, cambiar claves, activar o desactivar.
+- **Perfiles:** `administrador` (todo) y `consulta` (solo el resumen).
+
+## Archivos del proyecto
+
+| Archivo | Qué hace |
 |---|---|
-| `estaciones.csv` | Catálogo de estaciones (separador `;`) |
-| `rutas.xlsx` | Catálogo de rutas |
-| `validaciones.xlsx` | Cada paso de tarjeta en una estación |
-| `despachos.xlsx` | Despachos programados y realizados por ruta y franja |
+| `app.py` | Pantallas, filtros, detalle con clic, inicio de sesión y perfiles |
+| `logica.py` | Semáforo único e indicadores (consultas SQL con filtros) |
+| `carga.py` | Lectura de los archivos del cliente, revisión fila por fila y guardado |
+| `esquema.sql` | Tablas de la base de datos |
+| `crear_usuarios.py` / `cambiar_claves.py` | Crean usuarios y cambian claves (las claves se piden al ejecutar) |
+| `test_logica.py` y `tests/` | Pruebas automáticas |
+| `Dockerfile`, `requirements.txt` | Para publicar |
+| `docs/` | Diagrama de la base de datos, boceto, indicadores y registro de decisiones |
 
-Los archivos traen errores (duplicados, textos escritos distinto, valores negativos, fechas vacías). Al cargarlos se revisa cada fila: lo que está bien se guarda y lo que no se rechaza con su motivo. **Los datos nunca se corrigen a mano.**
+## Cómo correrlo en el computador
 
-## Indicadores
+1. Crear la base de datos en PostgreSQL y ejecutar `esquema.sql`.
+2. Crear un archivo `.env` con `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` y `SECRET_KEY` (ver `.env.ejemplo`).
+3. Instalar: `pip install -r requirements.txt`
+4. Crear los usuarios: `python crear_usuarios.py`
+5. Arrancar: `python app.py` y abrir `http://localhost:8050`
+6. Subir los archivos del cliente desde «Carga de datos» (orden: rutas, estaciones, validaciones, despachos).
+7. Pruebas: `python -m pytest -q`
 
-1. Cumplimiento de despachos (meta ≥ 97 %)
-2. Validaciones por día hábil (meta ≥ 200)
-3. Ingresos por pasajes
-4. Despachos no realizados
-5. Variación mensual de ingresos
-6. Validaciones por despacho
-
-Las fórmulas y los semáforos están en [`docs/indicadores.md`](docs/indicadores.md).
-
-## Carpetas
-
-```
-docs/        diagrama de la base de datos, boceto e indicadores
-```
-
-(Se irán agregando las carpetas del código, las pruebas y el Docker en los siguientes momentos.)
-
-## Cómo correrlo
-
-Se completa en el Momento 2, cuando esté el Docker y la base de datos en el servidor.
+Con Docker: `docker build -t metrobahia .` y `docker run -p 8050:8050 --env-file .env metrobahia`.
 
 > Ninguna contraseña ni dirección privada va dentro del código: se usan variables de entorno.
 
 ## Estado del proyecto
 
-| Momento | Fecha | Qué incluye |
+| Momento | Qué incluye | Estado |
 |---|---|---|
-| 1 | 11 de noviembre | Cliente entendido, indicadores, diseño de la base de datos y repositorio |
-| 2 | 18 de noviembre | Base de datos en el servidor y carga de archivos |
-| 3 | 25 de noviembre | Tablero completo con filtros, detalle con clic y perfiles |
-| 4 | 2 de diciembre | Pruebas automáticas, validación con el cliente y entrega |
+| 1 | Cliente entendido, indicadores, diseño de la base de datos y repositorio | Listo |
+| 2 | Base de datos y carga de archivos con reporte de rechazos | Listo |
+| 3 | Tablero completo con filtros, detalle con clic y perfiles | Listo |
+| 4 | Pruebas, publicación y validación con el cliente | En curso |
