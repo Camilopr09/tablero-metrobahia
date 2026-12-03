@@ -1,0 +1,32 @@
+# Capa de producción (VPS). Se usa SIEMPRE junto al archivo base:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Qué cambia respecto al archivo base:
+#   - el tablero deja de publicar el puerto 8050 en internet
+#   - entra todo por Caddy (80/443) con certificado HTTPS automático
+services:
+  web:
+    ports: !reset []
+    expose:
+      - "8050"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      DOMINIO: ${DOMINIO}
+      EMAIL_TLS: ${EMAIL_TLS}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # certificados: NO borrar este volumen
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+
+volumes:
+  caddy_data:
+  caddy_config:
+  caddy_logs:

@@ -1,0 +1,29 @@
+# Proxy de entrada: pide y renueva solo el certificado HTTPS de Let's Encrypt.
+{$DOMINIO} {
+	tls {$EMAIL_TLS}
+
+	encode zstd gzip
+
+	# Cabeceras de seguridad básicas
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# Subida de los archivos del cliente (Excel/CSV): permitir cuerpos grandes
+	request_body {
+		max_size 50MB
+	}
+
+	reverse_proxy web:8050
+
+	log {
+		output file /var/log/caddy/acceso.log {
+			roll_size 10MB
+			roll_keep 5
+		}
+	}
+}

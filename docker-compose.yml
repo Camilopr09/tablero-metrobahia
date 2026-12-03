@@ -31,7 +31,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       SECRET_KEY: ${SECRET_KEY}
     ports:
-      - "8050:8050"
+      # solo accesible desde el propio computador; en el VPS entra por Caddy
+      - "127.0.0.1:8050:8050"
 
 volumes:
   datos:
