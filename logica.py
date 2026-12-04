@@ -1,6 +1,7 @@
 # logica.py - semáforo único, indicadores y datos de gráficas (SQL sobre PostgreSQL)
 # Filtros: mes ('YYYY-MM' o 'todo'), ruta, franja y estación (None = todas).
 # Los despachos no tienen estación: si se elige una estación, se usa la ruta de esa estación.
+import time
 from datetime import date, timedelta
 import carga
 
@@ -35,8 +36,42 @@ def mes_anterior(mes):
     return f"{p.year}-{p.month:02d}"
 
 
+_cache = {"t": 0.0, "meses": []}
+
+
+def limpiar_cache():
+    _cache["t"] = 0.0
+
+
+def meses_disponibles():
+    """Meses ('YYYY-MM') que tienen validaciones o despachos cargados. Se guarda 30 s para no repetir la consulta."""
+    if time.time() - _cache["t"] > 30:
+        try:
+            r = consultar("""SELECT m FROM (SELECT to_char(fecha_hora,'YYYY-MM') m FROM validacion
+                             UNION SELECT to_char(fecha,'YYYY-MM') FROM despacho) t ORDER BY m""")
+            _cache["meses"] = [x["m"] for x in r]
+        except Exception:
+            _cache["meses"] = []
+        _cache["t"] = time.time()
+    return list(_cache["meses"])
+
+
+def mes_por_defecto():
+    """Último mes con despachos (el que tiene los seis indicadores completos); 'todo' si no hay datos."""
+    try:
+        r = consultar("SELECT to_char(MAX(fecha),'YYYY-MM') m FROM despacho")
+        return r[0]["m"] or "todo"
+    except Exception:
+        return "todo"
+
+
 def periodo(mes):
-    return (date(2025, 11, 1), date(2026, 11, 1)) if mes == "todo" else rango_mes(mes)
+    if mes != "todo":
+        return rango_mes(mes)
+    ms = meses_disponibles()
+    if not ms:
+        return date(2025, 11, 1), date(2026, 11, 1)
+    return rango_mes(ms[0])[0], rango_mes(ms[-1])[1]
 
 
 def _habiles(a, b):
@@ -164,5 +199,8 @@ def hallazgos(mes, ruta=None, franja=None, est=None):
 
 
 def ultima_carga():
-    r = consultar("SELECT to_char(max(fecha_carga),'DD/MM/YYYY HH24:MI') f FROM archivo_carga")
-    return r[0]["f"] if r else None
+    try:
+        r = consultar("SELECT to_char(max(fecha_carga),'DD/MM/YYYY HH24:MI') f FROM carga_archivo")
+        return r[0]["f"] if r else None
+    except Exception:
+        return None

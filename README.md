@@ -41,12 +41,9 @@ Python + Dash (pantallas), PostgreSQL (el tablero lee solo de aquí, nunca de lo
 | `carga.py` | Lectura de los archivos del cliente, revisión fila por fila y guardado |
 | `esquema.sql` | Tablas de la base de datos |
 | `crear_usuarios.py` / `cambiar_claves.py` | Crean usuarios y cambian claves (las claves se piden al ejecutar) |
-| `test_logica.py` y `tests/` | Pruebas automáticas |
+| `test_logica.py` y `tests/` | Pruebas automáticas (`python -m pytest -q`) |
 | `Dockerfile`, `requirements.txt` | Para publicar |
-| `docker-compose.yml` | Levanta el tablero y su base de datos juntos |
-| `docker-compose.prod.yml`, `Caddyfile` | Publicación en el servidor con HTTPS |
-| `DESPLIEGUE.md`, `actualizar.sh` | Guía del servidor y actualización con un comando |
-| `docs/` | Diagrama de la base de datos, boceto, indicadores y registro de decisiones |
+| `docs/` | Diagrama de la base de datos, boceto, indicadores y `decisiones.md` (decisiones con su porqué) |
 
 ## Cómo correrlo en el computador
 
@@ -58,14 +55,7 @@ Python + Dash (pantallas), PostgreSQL (el tablero lee solo de aquí, nunca de lo
 6. Subir los archivos del cliente desde «Carga de datos» (orden: rutas, estaciones, validaciones, despachos).
 7. Pruebas: `python -m pytest -q`
 
-Con Docker (tablero y base de datos juntos): copie `.env.ejemplo` como `.env` y ejecute
-`docker compose up -d --build`. Luego cree los usuarios con
-`docker compose exec web python crear_usuarios.py` y abra `http://localhost:8050`.
-
-## Cómo publicarlo en internet
-
-Paso a paso para dejarlo en un servidor (VPS) con dirección propia y HTTPS:
-**[DESPLIEGUE.md](DESPLIEGUE.md)**.
+Con Docker: `docker build -t metrobahia .` y `docker run -p 8050:8050 --env-file .env metrobahia`.
 
 > Ninguna contraseña ni dirección privada va dentro del código: se usan variables de entorno.
 

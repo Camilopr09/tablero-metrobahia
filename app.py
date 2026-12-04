@@ -57,7 +57,7 @@ def es_admin():
 FORM = """<meta name=viewport content="width=device-width,initial-scale=1">
 <body style="font-family:Arial;max-width:340px;margin:12vh auto;padding:0 16px"><h3>MetroBahía · Ingresar</h3>{msg}
 <form method=post action="/login">
-<input name=correo type=email autocapitalize=off autocorrect=off autocomplete=username placeholder=Correo required style="width:100%;box-sizing:border-box;margin:4px 0;padding:12px;font-size:16px">
+<input name=correo type=text inputmode=email autocapitalize=off autocorrect=off spellcheck=false autocomplete=username placeholder="Usuario o correo" required style="width:100%;box-sizing:border-box;margin:4px 0;padding:12px;font-size:16px">
 <input name=clave type=password autocomplete=current-password placeholder=Contraseña required style="width:100%;box-sizing:border-box;margin:4px 0;padding:12px;font-size:16px">
 <button type=submit style="padding:12px 20px;font-size:16px;margin-top:6px">Entrar</button></form></body>"""
 
@@ -161,7 +161,7 @@ def layout():
     except Exception:
         ests, rutas = [], []
     meses = [{"label": "Todo el periodo", "value": "todo"}] + \
-            [{"label": f"{NOM[m]} {y}", "value": f"{y}-{m:02d}"} for y, m in MESES]
+            [{"label": f"{NOM[int(m[5:])]} {m[:4]}", "value": m} for m in logica.meses_disponibles()]
     oculto = {} if admin else {"display": "none"}
     return html.Div(className="wrap", children=[
         html.Div(className="side", children=[
@@ -180,7 +180,7 @@ def layout():
                 html.B(f"{current_user.nombre} · {'Administrador' if admin else 'Consulta'}" if activo else "")]),
             html.Div(id="vista-res", children=[
                 html.Div(className="filtros", style={"marginTop": "12px"}, children=[
-                    filtro("Seleccionar periodo", "mes", meses, "2026-10"),
+                    filtro("Seleccionar periodo", "mes", meses, logica.mes_por_defecto()),
                     filtro("Seleccionar ruta", "ruta", [{"label": "Todas las rutas", "value": "todas"}] + rutas, "todas"),
                     filtro("Seleccionar franja horaria", "franja", [{"label": "Todas las franjas", "value": "todas"}] + FRANJAS, "todas"),
                     filtro("Seleccionar estación", "estacion", [{"label": "Todas las estaciones", "value": "todas"}] + ests, "todas")]),
@@ -305,7 +305,7 @@ def tabla_historial():
     f = logica.consultar("""SELECT c.id_carga AS id, c.nombre_archivo AS archivo, to_char(c.fecha_carga,'DD/MM/YYYY HH24:MI') AS cargado,
                             c.filas_leidas AS leidas, c.filas_cargadas AS cargadas, c.filas_rechazadas AS rechazadas,
                             COALESCE(u.nombre,'—') AS usuario
-                            FROM archivo_carga c LEFT JOIN usuario u USING (id_usuario) ORDER BY c.id_carga DESC""")
+                            FROM carga_archivo c LEFT JOIN usuario u USING (id_usuario) ORDER BY c.id_carga DESC""")
     return [html.H3("Historial de cargas", style={"marginTop": 0}),
             html.P("Cada archivo aplicado con su fecha. Toque una fila para ver sus filas rechazadas y el motivo.", className="small"),
             html.Div(className="card", style={"overflowX": "auto"}, children=dash_table.DataTable(
@@ -332,7 +332,7 @@ def vista(*_):
 def rechazos(celda):
     if not es_admin() or not celda or celda.get("row_id") is None:
         raise PreventUpdate
-    f = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM fila_rechazada WHERE id_carga=%s ORDER BY id_rechazo LIMIT 200",
+    f = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM rechazo_carga WHERE id_carga=%s ORDER BY id_rechazo LIMIT 200",
                          (celda["row_id"],))
     if not f:
         return html.I("Este archivo no tiene filas rechazadas.")
@@ -367,8 +367,9 @@ def al_subir(contenido, nombre, tipo):
             r = carga.cargar(tipo, f.name, conn, nombre=nombre)
         finally:
             conn.close()
-        ejecutar("UPDATE archivo_carga SET id_usuario=%s WHERE id_carga=%s", (int(current_user.id), r["id_carga"]))
-        rech = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM fila_rechazada WHERE id_carga=%s ORDER BY id_rechazo LIMIT 50",
+        ejecutar("UPDATE carga_archivo SET id_usuario=%s WHERE id_carga=%s", (int(current_user.id), r["id_carga"]))
+        logica.limpiar_cache()   # que el filtro de periodo muestre los meses nuevos
+        rech = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM rechazo_carga WHERE id_carga=%s ORDER BY id_rechazo LIMIT 50",
                                 (r["id_carga"],))
     except Exception as e:
         return html.Div(f"No se pudo cargar: {e}", style=ROJO)
