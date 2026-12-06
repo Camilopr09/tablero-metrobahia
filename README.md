@@ -66,4 +66,4 @@ Con Docker: `docker build -t metrobahia .` y `docker run -p 8050:8050 --env-file
 | 1 | Cliente entendido, indicadores, diseño de la base de datos y repositorio | Listo |
 | 2 | Base de datos y carga de archivos con reporte de rechazos | Listo |
 | 3 | Tablero completo con filtros, detalle con clic y perfiles | Listo |
-| 4 | Pruebas, publicación y validación con el cliente | En curso |
+| 4 | Pruebas, publicación y validación con el cliente | Listo |
