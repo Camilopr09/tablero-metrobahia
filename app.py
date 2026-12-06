@@ -302,10 +302,14 @@ def detalle(cm, cd, ce, cf, ci, mes, ruta, franja, est):
 
 # ---------------- Navegación ----------------
 def tabla_historial():
-    f = logica.consultar("""SELECT c.id_carga AS id, c.nombre_archivo AS archivo, to_char(c.fecha_carga,'DD/MM/YYYY HH24:MI') AS cargado,
-                            c.filas_leidas AS leidas, c.filas_cargadas AS cargadas, c.filas_rechazadas AS rechazadas,
-                            COALESCE(u.nombre,'—') AS usuario
-                            FROM carga_archivo c LEFT JOIN usuario u USING (id_usuario) ORDER BY c.id_carga DESC""")
+    t = logica.tabla("cargas")
+    cols = """c.id_carga AS id, c.nombre_archivo AS archivo, to_char(c.fecha_carga,'DD/MM/YYYY HH24:MI') AS cargado,
+              c.filas_leidas AS leidas, c.filas_cargadas AS cargadas, c.filas_rechazadas AS rechazadas"""
+    try:
+        f = logica.consultar(f"SELECT {cols}, COALESCE(u.nombre,'—') AS usuario FROM public.{t} c "
+                             f"LEFT JOIN usuario u USING (id_usuario) ORDER BY c.id_carga DESC")
+    except Exception:   # si la tabla no guarda el usuario que cargó
+        f = logica.consultar(f"SELECT {cols}, '—' AS usuario FROM public.{t} c ORDER BY c.id_carga DESC")
     return [html.H3("Historial de cargas", style={"marginTop": 0}),
             html.P("Cada archivo aplicado con su fecha. Toque una fila para ver sus filas rechazadas y el motivo.", className="small"),
             html.Div(className="card", style={"overflowX": "auto"}, children=dash_table.DataTable(
@@ -332,17 +336,25 @@ def vista(*_):
 def rechazos(celda):
     if not es_admin() or not celda or celda.get("row_id") is None:
         raise PreventUpdate
-    f = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM rechazo_carga WHERE id_carga=%s ORDER BY id_rechazo LIMIT 200",
-                         (celda["row_id"],))
+    f = [{k: str(v) for k, v in x.items()} for x in leer_rechazos(celda["row_id"], 200)]
     if not f:
         return html.I("Este archivo no tiene filas rechazadas.")
     return [html.B(f"Filas rechazadas (primeras {len(f)})"),
-            dash_table.DataTable(data=f, columns=[{"name": k.capitalize(), "id": k} for k in ["fila", "motivo", "contenido"]],
+            dash_table.DataTable(data=f, columns=[{"name": k.capitalize(), "id": k} for k in f[0]],
                                  page_size=10, style_table={"overflowX": "auto"}, export_format="csv",
                                  style_cell={"maxWidth": "420px", "overflow": "hidden", "textOverflow": "ellipsis"})]
 
 
 # ---------------- Carga de datos (solo administrador) ----------------
+def leer_rechazos(id_carga, limite):
+    t = logica.tabla("rechazos")
+    try:
+        return logica.consultar(f"SELECT num_fila AS fila, motivo, contenido FROM public.{t} WHERE id_carga=%s ORDER BY 1 LIMIT {int(limite)}",
+                                (id_carga,))
+    except Exception:   # otro nombre de columnas: se muestra la tabla tal como está
+        return logica.consultar(f"SELECT * FROM public.{t} WHERE id_carga=%s LIMIT {int(limite)}", (id_carga,))
+
+
 def borrar(ruta):
     try:
         os.remove(ruta)
@@ -382,12 +394,11 @@ def al_subir(contenido, nombre, tipo):
     logica.limpiar_cache()   # que el filtro de periodo muestre los meses nuevos
     aviso = None
     try:
-        ejecutar("UPDATE public.carga_archivo SET id_usuario=%s WHERE id_carga=%s", (int(current_user.id), r["id_carga"]))
+        ejecutar(f"UPDATE public.{logica.tabla('cargas')} SET id_usuario=%s WHERE id_carga=%s", (int(current_user.id), r["id_carga"]))
     except Exception as e:
         aviso = f"La carga se guardó, pero no se pudo anotar quién la hizo: {e}"
     try:
-        rech = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM public.rechazo_carga WHERE id_carga=%s ORDER BY id_rechazo LIMIT 50",
-                                (r["id_carga"],))
+        rech = [{k: str(v) for k, v in x.items()} for x in leer_rechazos(r["id_carga"], 50)]
     except Exception:
         rech = []
     cuadra = r["leidas"] == r["cargadas"] + r["rechazadas"]
@@ -402,7 +413,7 @@ def al_subir(contenido, nombre, tipo):
         html.P(aviso, style=ROJO) if aviso else None,
         dash_table.DataTable(data=motivos, columns=[{"name": k, "id": k} for k in ["Motivo", "Filas"]]) if motivos else html.I("Sin rechazos."),
         html.B("Primeras filas rechazadas", style={"display": "block", "marginTop": "10px"}) if rech else None,
-        dash_table.DataTable(data=rech, columns=[{"name": k.capitalize(), "id": k} for k in ["fila", "motivo", "contenido"]],
+        dash_table.DataTable(data=rech, columns=[{"name": k.capitalize(), "id": k} for k in (rech[0] if rech else [])],
                              page_size=8, style_table={"overflowX": "auto"},
                              style_cell={"maxWidth": "420px", "overflow": "hidden", "textOverflow": "ellipsis"}) if rech else None])
 

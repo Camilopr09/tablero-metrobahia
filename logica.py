@@ -56,6 +56,21 @@ def meses_disponibles():
     return list(_cache["meses"])
 
 
+_nombres = {}
+
+
+def tabla(clave):
+    """Nombre real de la tabla de cargas ('cargas') o de rechazos ('rechazos') en esta base de datos."""
+    if clave not in _nombres:
+        cands = {"cargas": ("carga_archivo", "archivo_carga"), "rechazos": ("rechazo_carga", "fila_rechazada")}[clave]
+        try:
+            ex = {x["table_name"] for x in consultar("SELECT table_name FROM information_schema.tables WHERE table_schema='public'")}
+        except Exception:
+            return cands[0]
+        _nombres[clave] = next((t for t in cands if t in ex), cands[0])
+    return _nombres[clave]
+
+
 def mes_por_defecto():
     """Último mes con despachos (el que tiene los seis indicadores completos); 'todo' si no hay datos."""
     try:
@@ -200,7 +215,7 @@ def hallazgos(mes, ruta=None, franja=None, est=None):
 
 def ultima_carga():
     try:
-        r = consultar("SELECT to_char(max(fecha_carga),'DD/MM/YYYY HH24:MI') f FROM carga_archivo")
+        r = consultar(f"SELECT to_char(max(fecha_carga),'DD/MM/YYYY HH24:MI') f FROM public.{tabla('cargas')}")
         return r[0]["f"] if r else None
     except Exception:
         return None
