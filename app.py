@@ -343,6 +343,13 @@ def rechazos(celda):
 
 
 # ---------------- Carga de datos (solo administrador) ----------------
+def borrar(ruta):
+    try:
+        os.remove(ruta)
+    except OSError:
+        pass
+
+
 def detectar(nombre):
     n = nombre.lower()
     return next((t for t in carga.TIPOS if t[:5] in n), None)
@@ -367,17 +374,22 @@ def al_subir(contenido, nombre, tipo):
             r = carga.cargar(tipo, f.name, conn, nombre=nombre)
         finally:
             conn.close()
-        ejecutar("UPDATE carga_archivo SET id_usuario=%s WHERE id_carga=%s", (int(current_user.id), r["id_carga"]))
-        logica.limpiar_cache()   # que el filtro de periodo muestre los meses nuevos
-        rech = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM rechazo_carga WHERE id_carga=%s ORDER BY id_rechazo LIMIT 50",
-                                (r["id_carga"],))
     except Exception as e:
+        borrar(f.name)
         return html.Div(f"No se pudo cargar: {e}", style=ROJO)
-    finally:
-        try:
-            os.remove(f.name)
-        except OSError:
-            pass
+    borrar(f.name)
+    # La carga ya quedó guardada. Lo que sigue es secundario y no debe tumbar el reporte.
+    logica.limpiar_cache()   # que el filtro de periodo muestre los meses nuevos
+    aviso = None
+    try:
+        ejecutar("UPDATE public.carga_archivo SET id_usuario=%s WHERE id_carga=%s", (int(current_user.id), r["id_carga"]))
+    except Exception as e:
+        aviso = f"La carga se guardó, pero no se pudo anotar quién la hizo: {e}"
+    try:
+        rech = logica.consultar("SELECT num_fila AS fila, motivo, contenido FROM public.rechazo_carga WHERE id_carga=%s ORDER BY id_rechazo LIMIT 50",
+                                (r["id_carga"],))
+    except Exception:
+        rech = []
     cuadra = r["leidas"] == r["cargadas"] + r["rechazadas"]
     motivos = [dict(Motivo=m, Filas=n) for m, n in sorted(r["motivos"].items(), key=lambda x: -x[1])]
     return html.Div(className="card", children=[
@@ -387,6 +399,7 @@ def al_subir(contenido, nombre, tipo):
             html.Div([html.Div("Cargadas", className="small"), html.B(num(r["cargadas"], 0), style={"fontSize": "24px", **VERDE})]),
             html.Div([html.Div("Rechazadas", className="small"), html.B(num(r["rechazadas"], 0), style={"fontSize": "24px", **ROJO})])]),
         html.P("✔ Cuadra: leídas = cargadas + rechazadas." if cuadra else "✖ No cuadra: revise la carga.", style=VERDE if cuadra else ROJO),
+        html.P(aviso, style=ROJO) if aviso else None,
         dash_table.DataTable(data=motivos, columns=[{"name": k, "id": k} for k in ["Motivo", "Filas"]]) if motivos else html.I("Sin rechazos."),
         html.B("Primeras filas rechazadas", style={"display": "block", "marginTop": "10px"}) if rech else None,
         dash_table.DataTable(data=rech, columns=[{"name": k.capitalize(), "id": k} for k in ["fila", "motivo", "contenido"]],
